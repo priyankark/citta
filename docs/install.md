@@ -91,6 +91,7 @@ Run `citta doctor` on both devices first.
 | `citta` or `python3` not found | Check the Python prerequisite and PATH instructions above. |
 | Tailscale HTTPS fails during setup | Follow the [Tailscale HTTPS prerequisite and recovery steps](setup.md). Enable the required tailnet settings, then rerun setup with the same config. |
 | No agent profile or sign-in required | Confirm `codex --version` works and finish `codex` sign-in on the receiving device, then rerun `citta setup`. |
+| Mac sleeps and drops off | Run `citta setup --keep-awake always` on that Mac, keep it plugged in and leave the lid open. See [keeping a Mac available](operations.md#keeping-a-mac-available). |
 | Other device missing | Confirm both are awake, connected to Tailscale under the same owner, and running Citta. Check `citta doctor` on each. |
 | Task queued | Check the receiving device's Permissions, available resources and worker slots in `citta panel`. |
 | Desktop task denied | Follow the [receiving-device access checks](setup.md#choose-what-this-device-should-do). Coding can work while desktop permissions are pending. |

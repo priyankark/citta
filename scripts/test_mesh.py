@@ -544,6 +544,34 @@ max_timeout_secs = 30
         time.sleep(0.5)
         self.assertEqual(self.api('alpha', '/v1/tasks/' + task['id'])['status'], 'interrupted')
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'macOS power assertions')
+    def test_25_work_keeps_both_macs_awake_and_a_crash_releases_it(self):
+        def helpers(name):
+            suffix = f'/usr/bin/caffeinate -is -w {self.nodes[name]["process"].pid}'
+            lines = subprocess.check_output(['/bin/ps', '-axo', 'pid=,command='], text=True).splitlines()
+            return [int(line.split()[0]) for line in lines if line.strip().endswith(suffix)]
+        task = self.submit({'sleep': 6})
+        wait_for(lambda: self.api('alpha', '/v1/tasks/' + task['id'])['status'] == 'running')
+        worker = wait_for(lambda: helpers('beta'))
+        origin = wait_for(lambda: helpers('alpha'))
+        self.assertEqual((len(worker), len(origin)), (1, 1))
+        def asserted():
+            held = subprocess.check_output(['/usr/bin/pmset', '-g', 'assertions'], text=True)
+            return all(any(f'pid {pid}(caffeinate)' in line and 'PreventUserIdleSystemSleep' in line
+                           for line in held.splitlines()) for pid in worker + origin)
+        wait_for(asserted)
+        proc = self.nodes['beta']['process']
+        proc.kill()
+        proc.wait(timeout=5)
+        def released():
+            try: os.kill(worker[0], 0)
+            except ProcessLookupError: return True
+        try:
+            wait_for(released, 5)
+        finally:
+            self.start('beta')
+        self.terminal(task)
+
     def test_12_origin_disconnect_stops_remote_work(self):
         pid_file = self.root / 'disconnect-descendant.pid'
         task = self.submit({'spawn':True, 'pid_file':str(pid_file), 'sleep':20})

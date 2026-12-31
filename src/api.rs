@@ -40,6 +40,7 @@ pub struct App {
     pub control_enrollment: Option<Arc<crate::enrollment::Enrollment>>,
     pub permissions: Arc<crate::permissions::Permissions>,
     pub activity: Activity,
+    pub power: Arc<crate::power::KeepAwake>,
     pub shutdown: CancellationToken,
 }
 impl App {

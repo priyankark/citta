@@ -124,6 +124,7 @@ async fn worker_loop(
                     tracing::warn!(node=%origin.node_id, "invalid claim response");
                     continue;
                 }
+                let _awake = app.power.task();
                 {
                     let mut activity = app.activity.lock().unwrap_or_else(|e| e.into_inner());
                     *activity.entry(cap.name.clone()).or_default() += 1;

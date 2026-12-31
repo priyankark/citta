@@ -35,6 +35,7 @@ async fn authenticated_events_replay_from_durable_cursor() {
         peers: vec![],
         enrollment: None,
         inventory: Default::default(),
+        keep_awake: Default::default(),
         capabilities: vec![],
     });
     let app = App {
@@ -51,6 +52,7 @@ async fn authenticated_events_replay_from_durable_cursor() {
         managed_agents: Default::default(),
         panel: Default::default(),
         activity: Arc::new(Mutex::new(BTreeMap::new())),
+        power: Default::default(),
         shutdown: stop.clone(),
     };
     let stopped = stop.clone();

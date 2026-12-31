@@ -32,6 +32,9 @@ pub struct Config {
     pub enrollment: Option<crate::enrollment::Settings>,
     #[serde(default)]
     pub inventory: crate::inventory::Settings,
+    // Omitted at its default because older builds reject unknown fields.
+    #[serde(default, skip_serializing_if = "crate::power::Mode::is_default")]
+    pub keep_awake: crate::power::Mode,
 }
 fn lease_default() -> u64 {
     30
@@ -287,6 +290,7 @@ fn init_with_defaults(
         peers: vec![],
         enrollment: None,
         inventory: Default::default(),
+        keep_awake: Default::default(),
         capabilities: vec![Capability {
             resources: echo_resources,
             harness: Some("builtin".into()),

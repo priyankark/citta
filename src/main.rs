@@ -411,6 +411,7 @@ async fn daemon(config: Config) -> Result<()> {
     let listener = tokio::net::TcpListener::bind(config.listen)
         .await
         .context("bind daemon")?;
+    let keep_awake = config.keep_awake;
     let config = Arc::new(config);
     let enrollment = citta::enrollment::Enrollment::open(config.clone())?;
     let control_enrollment = citta::enrollment::Enrollment::open_control(config.clone())?;
@@ -431,6 +432,7 @@ async fn daemon(config: Config) -> Result<()> {
         managed_agents: Default::default(),
         panel: Default::default(),
         activity: Arc::new(Mutex::new(BTreeMap::new())),
+        power: Arc::new(citta::power::KeepAwake::new(keep_awake)),
         shutdown: CancellationToken::new(),
     };
     let server_stop = CancellationToken::new();
@@ -467,6 +469,9 @@ async fn daemon(config: Config) -> Result<()> {
                         maintenance_app.shutdown.cancel();
                         break;
                     }
+                    // Losing this device mid-task also ends work running elsewhere for it.
+                    let awaiting = maintenance_app.db(|s| s.has_unfinished()).await.unwrap_or(false);
+                    maintenance_app.power.tick(awaiting);
                 }
             }
         }
@@ -492,6 +497,7 @@ async fn daemon(config: Config) -> Result<()> {
     if let Some(task) = control_task {
         task.await?;
     }
+    app.power.release();
     server_stop.cancel();
     if !server_done {
         tokio::time::timeout(Duration::from_secs(10), server).await???;
