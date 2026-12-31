@@ -10,7 +10,7 @@ Each agent brings what it has access to: private files, installed tools, local m
 
 The network runs on your own Macs and Linux machines connected through Tailscale. They can be on the same local network or in different locations. Install Citta on each, set up the tools and access you want to use, then ask your agent for what you need.
 
-> **0.1.1 is available:** [Mac and Linux installers](https://github.com/priyankark/citta/releases/tag/v0.1.1) · [Cargo crate](https://crates.io/crates/citta/0.1.1) · [Installation guide](docs/install.md) · [Run your first task](docs/first-task.md). This is an early release for your own trusted devices; see [tested behavior and remaining limitations](docs/release-readiness.md) before relying on it for unattended work.
+> **0.1.2 is available:** [Mac and Linux installers](https://github.com/priyankark/citta/releases/tag/v0.1.2) · [Cargo crate](https://crates.io/crates/citta/0.1.2) · [Installation guide](docs/install.md) · [Run your first task](docs/first-task.md). This is an early release for your own trusted devices; see [tested behavior and remaining limitations](docs/release-readiness.md) before relying on it for unattended work.
 
 ## Watch it work
 

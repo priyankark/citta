@@ -152,7 +152,7 @@ Use its [guarded session workflow](../skills/citta-desktop/references/usage.md#g
 
 ### Keeping a Mac available
 
-Builds after 0.1.1 manage this themselves on macOS. While a device runs a task, or waits for one it sent elsewhere, Citta holds the system `caffeinate` assertion and releases it 30 seconds after the last work. Choose the behavior with `citta setup --keep-awake <mode>`:
+Citta 0.1.2 and later manage this themselves on macOS. While a device runs a task, or waits for one it sent elsewhere, Citta holds the system `caffeinate` assertion and releases it 30 seconds after the last work. Choose the behavior with `citta setup --keep-awake <mode>`:
 
 | Mode | Effect |
 | --- | --- |
