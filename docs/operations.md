@@ -152,6 +152,18 @@ Use its [guarded session workflow](../skills/citta-desktop/references/usage.md#g
 
 ### Keeping a Mac available
 
+Builds after 0.1.1 manage this themselves on macOS. While a device runs a task, or waits for one it sent elsewhere, Citta holds the system `caffeinate` assertion and releases it 30 seconds after the last work. Choose the behavior with `citta setup --keep-awake <mode>`:
+
+| Mode | Effect |
+| --- | --- |
+| `while-working` (default) | Prevents idle sleep during Citta work, on battery or external power. An idle Mac can still sleep, and then cannot receive new work until it wakes. |
+| `always` | Also keeps an idle Mac reachable while external power is connected. Best for a Mac that should accept work at any time. |
+| `off` | Citta never affects sleep. |
+
+The display can still turn off and the Mac can still lock. Citta changes no power settings, and the assertion ends if the daemon stops or crashes. It cannot override closing the lid, choosing Sleep, low battery, power loss or a network failure. `citta doctor` shows the configured mode. Setup restarts its own idle service to apply a change; restart an externally managed daemon yourself. Before returning to 0.1.1 or older, select `while-working`, because older builds reject the added setting.
+
+On Linux, or with an older build, manage sleep outside Citta. The rest of this section covers a separate macOS job, which newer builds do not need.
+
 For an owner-authorized always-on Mac, a separate user LaunchAgent can run `/usr/bin/caffeinate -s` with `RunAtLoad` and `KeepAlive` enabled. The `-s` system-sleep assertion applies on AC power; it does not require keeping the display on or disabling locking. Inspect existing assertions first, preserve unrelated power settings, and verify the new process with `launchctl print gui/$(id -u)/io.citta.keepawake` and `pmset -g assertions`. Keep a backup if replacing an existing plist. This job is independent of Citta and does not need a Citta restart.
 
 A user LaunchAgent needs the user's login session. After reboot/FileVault preboot authentication or logout, normal login may still be required. Manual sleep, shutdown, loss of power and network failures can still interrupt tasks. An awake locked Mac can run ordinary shell jobs; computer use still needs a usable unlocked desktop. Keep the coordinating device awake during cross-device work as well, because losing the origin's lease interrupts execution.

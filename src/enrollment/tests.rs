@@ -238,6 +238,7 @@ async fn verified_https_handshake_pairs_without_admin_tokens_and_survives_restar
         managed_agents: Default::default(),
         panel: Default::default(),
         activity: Arc::new(Mutex::new(BTreeMap::new())),
+        power: Default::default(),
         shutdown: CancellationToken::new(),
     };
     let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -519,6 +520,7 @@ async fn owner_panel_controls_remote_device_over_separate_automatic_tls_channel(
             managed_agents: Default::default(),
             panel: Default::default(),
             activity: Default::default(),
+            power: Default::default(),
             shutdown: CancellationToken::new(),
         }
     };

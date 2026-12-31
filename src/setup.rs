@@ -62,6 +62,10 @@ pub struct Options {
     /// For externally managed daemons; do not install or restart a user service.
     #[arg(long)]
     pub no_service: bool,
+    /// When Citta may stop this Mac from idle-sleeping; keeps the current
+    /// choice if omitted. Closing the lid can still put it to sleep.
+    #[arg(long, value_enum)]
+    pub keep_awake: Option<crate::power::Mode>,
     /// Show prerequisites and proposed actions without writing or starting anything.
     #[arg(long)]
     pub dry_run: bool,
@@ -793,6 +797,9 @@ pub async fn run(config_path: &Path, options: Options) -> Result<Value> {
         .join("setup-backups")
         .join(uuid::Uuid::new_v4().to_string());
     let before = serde_json::to_value(&config)?;
+    if let Some(mode) = options.keep_awake {
+        config.keep_awake = mode;
+    }
     let receipt = dir.join("setup-pending-profile.json");
     let mut pending = PendingProfiles::load(&receipt)?;
     if let Some(profile) = profile {
@@ -1064,6 +1071,14 @@ fn summarize(node: &Value) -> Value {
     json!({"node_id":node["node_id"],"state":state,"action":action,"disk":node["disk"],"execution_verified":false,"desktop_verified":false,"verification":"This checks configuration and policy only. Verify a real delegated task and any required desktop/account access on this device."})
 }
 
+fn keep_awake_summary(mode: crate::power::Mode) -> Value {
+    if cfg!(target_os = "macos") {
+        json!({"mode":mode,"effect":mode.describe(),"limits":"Closing the lid, choosing Sleep, low battery, power loss and network failure can still interrupt work. The daemon applies configuration changes after a restart."})
+    } else {
+        json!({"mode":"unsupported","effect":"Citta manages sleep only on macOS; use this system's power policy."})
+    }
+}
+
 pub async fn doctor(config: &Config, config_path: &Path) -> Result<Value> {
     let discovery: Value = Client::local(config)?
         .get("/v1/discover")
@@ -1072,7 +1087,7 @@ pub async fn doctor(config: &Config, config_path: &Path) -> Result<Value> {
     let peers:Vec<Value>=discovery["peers"].as_array().into_iter().flatten().map(|p|if p["reachable"]==true{summarize(&p["node"])}else{json!({"node_id":p["node_id"],"state":"unreachable","action":"check_device_tailscale_and_citta_service"})}).collect();
     let waiting:Vec<Value>=discovery["enrollment"]["peers"].as_array().into_iter().flatten().filter(|p|p["state"]!="paired").map(|p|json!({"device_id":p["device_id"],"online":p["online"],"state":if p["online"]==true{"citta_not_ready"}else{"device_offline"},"action":"run_citta_setup_locally_if_not_already_installed; check_same_port_and_tailnet_policy"})).collect();
     Ok(
-        json!({"local":summarize(&discovery["local"]),"tailscale_identity_fresh":discovery["enrollment"]["fresh"],"peers":peers,"waiting_devices":waiting,"ssh_required":false,"permissions":permission_guide(&std::env::current_exe()?,None,cfg!(target_os="macos")),"scope":"Citta must be installed once per device. Pairing is automatic; remote software installation is not implied by Tailscale membership. The permission guide describes this device. invoked_executable is this CLI, not proof of the running service path; setup reports service_executable when it manages that service. Run setup locally on each device."}),
+        json!({"local":summarize(&discovery["local"]),"keep_awake":keep_awake_summary(config.keep_awake),"tailscale_identity_fresh":discovery["enrollment"]["fresh"],"peers":peers,"waiting_devices":waiting,"ssh_required":false,"permissions":permission_guide(&std::env::current_exe()?,None,cfg!(target_os="macos")),"scope":"Citta must be installed once per device. Pairing is automatic; remote software installation is not implied by Tailscale membership. The permission guide describes this device. invoked_executable is this CLI, not proof of the running service path; setup reports service_executable when it manages that service. Run setup locally on each device."}),
     )
 }
 

@@ -359,6 +359,15 @@ impl Store {
             Ok(count)
         })
     }
+    pub fn has_unfinished(&self) -> Result<bool> {
+        self.transaction(|tx| {
+            Ok(tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running'))",
+                [],
+                |r| r.get(0),
+            )?)
+        })
+    }
     pub fn events(&self, after: i64) -> Result<Vec<Event>> {
         self.transaction(|tx| {
             let mut stmt = tx.prepare("SELECT sequence,task_id,status,at FROM events WHERE sequence>?1 ORDER BY sequence LIMIT 100")?;

@@ -153,6 +153,22 @@ print(sys.stdin.read())
         self.assertTrue(self.harness.joinpath('skills/citta-delegate/SKILL.md').exists())
         self.assertEqual(list(self.config.parent.glob('.setup-*.toml')), [])
 
+    def test_keep_awake_choice_is_saved_preserved_and_omitted_at_default(self):
+        self.setup_device()
+        self.assertNotIn('keep_awake', tomllib.loads(self.config.read_text()))
+        self.setup_device('--keep-awake', 'always')
+        self.assertEqual(tomllib.loads(self.config.read_text())['keep_awake'], 'always')
+        self.setup_device()
+        self.assertEqual(tomllib.loads(self.config.read_text())['keep_awake'], 'always')
+        self.daemon()
+        doctor = json.loads(subprocess.check_output(self.cmd + ['doctor'], env=self.env, text=True, timeout=30))
+        self.assertEqual(doctor['keep_awake']['mode'], 'always' if sys.platform == 'darwin' else 'unsupported')
+        before = self.config.read_bytes()
+        self.setup_device('--keep-awake', 'sometimes', ok=False)
+        self.assertEqual(before, self.config.read_bytes())
+        self.setup_device('--keep-awake', 'while-working')
+        self.assertNotIn('keep_awake', tomllib.loads(self.config.read_text()))
+
     def test_explicit_readonly_and_full_profiles_preserve_existing_choices(self):
         self.setup_device('--agent-access', 'read-only')
         config = tomllib.loads(self.config.read_text())
