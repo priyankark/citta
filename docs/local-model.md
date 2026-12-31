@@ -10,7 +10,7 @@ The demonstrated workflow used Gemma 3 4B through Ollama to categorize six synth
 
 Set up Citta on both devices and confirm the desktop appears in `citta discover`. On the desktop, install Ollama using its [official instructions](https://docs.ollama.com/quickstart), download the model you want to use, and check that it works locally. Citta does not download models or start Ollama for you.
 
-The adapter needs Python 3.11+ and a running Ollama service at `http://127.0.0.1:11434`. With the binary bundle, the adapter is installed at `~/.local/share/citta/0.1.1/examples/ollama_worker.py`. A source checkout includes the same file under `examples/`. If you installed with Cargo, download the matching source archive for this adapter; `cargo install` installs the executable, not the example files.
+The adapter needs Python 3.11+ and a running Ollama service at `http://127.0.0.1:11434`. With the binary bundle, the adapter is installed at `~/.local/share/citta/0.1.2/examples/ollama_worker.py`. A source checkout includes the same file under `examples/`. If you installed with Cargo, download the matching source archive for this adapter; `cargo install` installs the executable, not the example files.
 
 ## Ask your setup agent
 

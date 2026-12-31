@@ -1,8 +1,14 @@
 # Release readiness
 
-[Citta 0.1.1 is published as an early release](https://github.com/priyankark/citta/releases/tag/v0.1.1), with [source installation through crates.io](https://crates.io/crates/citta/0.1.1). It supports trusted-device coding and configured capability tasks within the verified scope below. Public availability does not complete the broader production-acceptance checklist; desktop continuity, whole-device sleep/network recovery, clean-account provisioning and multi-hour reliability remain limited.
+[Citta 0.1.2 is published as an early release](https://github.com/priyankark/citta/releases/tag/v0.1.2), with [source installation through crates.io](https://crates.io/crates/citta/0.1.2). It supports trusted-device coding and configured capability tasks within the verified scope below. Public availability does not complete the broader production-acceptance checklist; desktop continuity, whole-device sleep/network recovery, clean-account provisioning and multi-hour reliability remain limited.
 
 Last reviewed: December 31, 2026 UTC. The November 0.1.1 candidate below (`f59bb02`) was never published; the 0.1.0 distribution record remains historical.
+
+## Published 0.1.2 — December 31
+
+Version 0.1.2 was published on December 31 at 17:39 UTC from `8d6ba57553de373643b1c885dfe77351c41b20ff`. It tolerates one inconclusive Tailscale status check, retries lease renewal while the lease is valid, and prevents idle sleep during work on macOS. Both Mac binaries are Developer ID signed and accepted by Apple (`841f65dc-4d76-47d6-be55-a6f78132b636` for ARM, `0f51ed66-2ef9-44da-a81e-d6d520f020a1` for Intel), and online notarization checks passed. The signed ARM binary passed 27 mesh, 34 setup and 7 upgrade scenarios and the remaining helper suites on one Mac. The exact signed Intel archive passed native [verification run 53009202716](https://github.com/priyankark/citta/actions/runs/53009202716).
+
+Before publication, a Mac mini and a MacBook Air both ran the exact signed ARM binary. Codex tasks completed in both directions, and an Air task survived its Mini origin being killed for about six seconds. **This was a short check. The two-hour workload was skipped by owner decision, not passed.** On December 30 a worker ended a task after its origin answered 401 while both devices were awake; a failed status check is the inferred cause.
 
 ## Published 0.1.1 — December 31
 
