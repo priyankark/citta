@@ -4,10 +4,12 @@ Citta has two distribution paths: a Rust source crate for `cargo install`, and n
 
 ## Install from crates.io
 
+[Citta 0.1.1 is published on crates.io](https://crates.io/crates/citta/0.1.1), from source `f1bd7ad7a8e07a6b6289dc87287c204acad36898`, crate SHA-256 `9ed48e4031d5ce0228cf123184df88895b8ffd78cb8a520eb104f7c317b6de27`. The 0.1.0 record follows.
+
 [Citta 0.1.0 is published on crates.io](https://crates.io/crates/citta/0.1.0), from source `c767ce5b5c1ad283c00afad9684a4f809a7c857e`, matching the [native release](https://github.com/priyankark/citta/releases/tag/v0.1.0). A fresh installation uses:
 
 ```sh
-cargo install citta --version 0.1.0 --locked
+cargo install citta --version 0.1.1 --locked
 citta setup
 citta doctor
 ```

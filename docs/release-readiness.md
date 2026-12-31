@@ -1,8 +1,14 @@
 # Release readiness
 
-[Citta 0.1.0 is published as an early release](https://github.com/priyankark/citta/releases/tag/v0.1.0), with [source installation through crates.io](https://crates.io/crates/citta/0.1.0). It supports trusted-device coding and configured capability tasks within the verified scope below. Public availability does not complete the broader production-acceptance checklist; desktop continuity, whole-device sleep/network recovery, clean-account provisioning and multi-hour reliability remain limited.
+[Citta 0.1.1 is published as an early release](https://github.com/priyankark/citta/releases/tag/v0.1.1), with [source installation through crates.io](https://crates.io/crates/citta/0.1.1). It supports trusted-device coding and configured capability tasks within the verified scope below. Public availability does not complete the broader production-acceptance checklist; desktop continuity, whole-device sleep/network recovery, clean-account provisioning and multi-hour reliability remain limited.
 
-Last reviewed: November 15, 2026 UTC. The 0.1.1 candidate below is unpublished; the 0.1.0 distribution record remains historical.
+Last reviewed: December 31, 2026 UTC. The November 0.1.1 candidate below (`f59bb02`) was never published; the 0.1.0 distribution record remains historical.
+
+## Published 0.1.1 — December 31
+
+Version 0.1.1 was published on December 31 at 05:41 UTC from `f1bd7ad7a8e07a6b6289dc87287c204acad36898`. Both Mac binaries are Developer ID signed and accepted by Apple (`b1a5c8d8-6a12-48b0-9a2f-b00f69b80f22` for ARM, `9ee5dc21-d581-4f2c-9544-6ef771174ee5` for Intel), and online notarization checks passed. The signed ARM binary passed 25 mesh, 33 setup and 7 upgrade scenarios and the remaining helper suites on one Mac. The exact signed Intel archive passed native [verification run 52893302279](https://github.com/priyankark/citta/actions/runs/52893302279). All nine public downloads matched, and installation from both the public ARM archive and crates.io passed.
+
+**This build was not run between two physical devices before release, and the two-hour workload gate has not passed.** The November attempt on `f59bb02` failed. On December 30, two `f59bb02` devices also lost several tasks to lease expiry when the MacBook Air became unreachable; sleep is suspected but not confirmed. 0.1.1 records more about these failures and does not fix them.
 
 ## Unpublished 0.1.1 acceptance — November 15
 
