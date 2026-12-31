@@ -14,17 +14,17 @@ import tempfile
 REPOSITORY = 'priyankark/citta'
 REPOSITORY_ID = 1448601034
 RELEASE = 446316778
-SOURCE = 'f59bb02b7a1530e49e72fd66e564c8ca44226632'
+SOURCE = 'f1bd7ad7a8e07a6b6289dc87287c204acad36898'
 TARGET = 'x86_64-apple-darwin'
 NAME = f'citta-0.1.1-{TARGET}'
 TEAM = '9ZSYA62D6L'
 IDENTIFIER = 'io.citta.daemon'
 CERTIFICATE = '6C0C0715C06427D3D33C15C22FC0A25F1E126304'
-BINARY_SHA256 = '35bc1a749286e449b4518b573bb843f295f241e35e898ce653232df57310a261'
+BINARY_SHA256 = 'acc360bdb1f69b6bbea0d000221a817d5202eead9874d0de895d677ec8982f48'
 ASSETS = {
-    'citta-0.1.1-x86_64-apple-darwin.manifest.json': (752137305, 'd5d489d0f6aed38f8a37395f2c259b38a01f06c5fbe580ab5584f67cf8a0097a'),
-    'citta-0.1.1-x86_64-apple-darwin.tar.gz': (752137308, 'cd8991b6b4a119a4f656fa58a51c82151088f94957c0a83a3a777e9ed2924a2f'),
-    'citta-0.1.1-x86_64-apple-darwin.tar.gz.sha256': (752137347, 'b2a4b4ca5381b02880233adcfb03b7d6da785ea74673987bbbd1db96485000e9'),
+    'citta-0.1.1-x86_64-apple-darwin.manifest.json': (975592096, '33d222cf3990efe868baba31033dbc2d132ebe44214a6d8325d46dcd914c6842'),
+    'citta-0.1.1-x86_64-apple-darwin.tar.gz': (975592092, '0442dcb2d1ff0debf124af4dc22ca23fb379d8ebcf07d642313127fc4bc75570'),
+    'citta-0.1.1-x86_64-apple-darwin.tar.gz.sha256': (975592160, '1da8864ffaf5d9a4918bad2b984dccd944593453f59c8866336c310fef18edc2'),
 }
 
 
