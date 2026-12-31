@@ -96,7 +96,7 @@ The helper flushes backups before atomically replacing the executable and record
 
 ## Automatic enrollment
 
-Use `citta enrollment` to inspect freshness and pairing states. A stale identity check suspends automatic credentials; a successful check restores eligible devices without restarting. Removal from the pinned owner's netmap invalidates and removes automatic credentials. Re-enrollment is automatic if the device returns. To opt a device out, disable its enrollment configuration and restart it; remove the device from Tailscale when access must be revoked network-wide. Preserve `data/enrollment.json` in private backups, and never copy a device's whole identity to a second device.
+Use `citta enrollment` to inspect freshness and pairing states. A stale identity check suspends automatic credentials (a single failed check does not; see [protocol](protocol.md)); a successful check restores eligible devices without restarting. Removal from the pinned owner's netmap invalidates and removes automatic credentials. Re-enrollment is automatic if the device returns. To opt a device out, disable its enrollment configuration and restart it; remove the device from Tailscale when access must be revoked network-wide. Preserve `data/enrollment.json` in private backups, and never copy a device's whole identity to a second device.
 
 Automatic peers and existing explicit peers can coexist during an upgrade. Explicit peer entries and shared node tokens retain their old trust semantics; automatic revocation does not revoke those independent grants. After successful automatic pairing, remove legacy entries on both ends and rotate any shared node tokens. Do not remove old grants before the replacement path is verified.
 

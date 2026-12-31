@@ -391,7 +391,8 @@ async fn tls_certificate_validation_and_redirect_refusal_are_enforced() {
     task.abort();
 }
 #[tokio::test]
-async fn netmap_removal_revokes_credentials_durably_and_cli_failure_fails_closed() {
+async fn netmap_removal_revokes_credentials_durably_and_cli_failure_fails_closed_within_the_freshness_window()
+ {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let original = setup(dir.path(), "alpha");
@@ -435,7 +436,13 @@ async fn netmap_removal_revokes_credentials_durably_and_cli_failure_fails_closed
     std::fs::write(&status_path, data.to_string()).unwrap();
     a.refresh().await.unwrap();
     assert_eq!(a.authenticate(&credential), Some("beta".into()));
+    // One inconclusive check keeps the identity verified moments ago...
     std::fs::write(&status_path, "not JSON").unwrap();
+    assert!(a.refresh().await.is_err());
+    assert_eq!(a.authenticate(&credential), Some("beta".into()));
+    assert_eq!(a.clients().len(), 1);
+    // ...but repeated failures never extend it past the original window.
+    a.inner.lock().unwrap().refreshed = Some(Instant::now() - FRESH);
     assert!(a.refresh().await.is_err());
     assert!(a.authenticate(&credential).is_none());
     assert!(a.clients().is_empty());
@@ -453,6 +460,28 @@ async fn netmap_removal_revokes_credentials_durably_and_cli_failure_fails_closed
     assert!(a.report()["error"].is_null());
     assert_eq!(a.report()["last_failure"], failure);
     assert!(!a.report().to_string().contains(&credential));
+    data["BackendState"] = json!("Starting");
+    std::fs::write(&status_path, data.to_string()).unwrap();
+    assert!(a.refresh().await.is_err());
+    assert_eq!(a.trust_unavailable_reason(), "tailscale_starting");
+    assert_eq!(a.authenticate(&credential), Some("beta".into()));
+    // Signing out or a different device identity is conclusive.
+    for (state, id) in [("NeedsLogin", "alpha"), ("Running", "someone-else")] {
+        data["BackendState"] = json!("Running");
+        data["Self"]["ID"] = json!("alpha");
+        std::fs::write(&status_path, data.to_string()).unwrap();
+        a.refresh().await.unwrap();
+        assert_eq!(a.authenticate(&credential), Some("beta".into()));
+        data["BackendState"] = json!(state);
+        data["Self"]["ID"] = json!(id);
+        std::fs::write(&status_path, data.to_string()).unwrap();
+        assert!(a.refresh().await.is_err());
+        assert!(a.authenticate(&credential).is_none());
+    }
+    data["BackendState"] = json!("Running");
+    data["Self"]["ID"] = json!("alpha");
+    std::fs::write(&status_path, data.to_string()).unwrap();
+    a.refresh().await.unwrap();
     // A stale observation still denies trust even without a subprocess error.
     a.inner.lock().unwrap().refreshed = Some(Instant::now() - FRESH);
     assert_eq!(a.trust_unavailable_reason(), "tailscale_identity_stale");

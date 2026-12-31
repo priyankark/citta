@@ -149,7 +149,7 @@ async fn worker_loop(
                 if cap.kind == CapabilityKind::Agent {
                     crate::inventory::finished(&app.managed_agents, &claim.task.id, outcome.status);
                 }
-                let committed = report(origin, &claim, outcome).await;
+                let committed = report(&app, origin, &claim, outcome).await;
                 if cap.kind == CapabilityKind::Agent
                     && let Some(status) = committed
                 {
@@ -201,7 +201,7 @@ async fn claim_from(
         )
         .await
 }
-async fn report(origin: &Client, claim: &Claim, outcome: Outcome) -> Option<Status> {
+async fn report(app: &App, origin: &Client, claim: &Claim, outcome: Outcome) -> Option<Status> {
     let status = outcome.status;
     let completion = Completion {
         lease_token: claim.lease_token.clone(),
@@ -209,7 +209,9 @@ async fn report(origin: &Client, claim: &Claim, outcome: Outcome) -> Option<Stat
     };
     let path = format!("/v1/tasks/{}/complete", claim.task.id);
     // Completion is idempotent under the same lease; never create a new task here.
-    for attempt in 1..=3 {
+    // The lease cannot outlive this window, so later attempts could not succeed.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(claim.lease_secs);
+    for attempt in 1.. {
         match origin.post::<Task>(&path, &completion).await {
             Ok(_) => {
                 tracing::info!(task=%claim.task.id, ?status, "task reported");
@@ -222,9 +224,15 @@ async fn report(origin: &Client, claim: &Claim, outcome: Outcome) -> Option<Stat
                     stdout_bytes=completion.outcome.stdout.len(),
                     stderr_bytes=completion.outcome.stderr.len(),
                     "completion request failed; task will not be replayed");
+                let expired = tokio::time::Instant::now() >= deadline;
+                if attempt >= 3
+                    && (expired || app.shutdown.is_cancelled() || !crate::client::transient(&error))
+                {
+                    break;
+                }
             }
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(if attempt < 3 { 200 } else { 1000 })).await;
     }
     tracing::warn!(task=%claim.task.id, "completion unacknowledged; inspect origin before resubmitting");
     origin
@@ -235,6 +243,7 @@ async fn report(origin: &Client, claim: &Claim, outcome: Outcome) -> Option<Stat
         .map(|task| task.status)
 }
 async fn execute(app: &App, cap: &Capability, origin: &Client, claim: &Claim) -> Outcome {
+    let confirmed = tokio::time::Instant::now();
     // Renew before starting: a delayed claim response must not start an expired task.
     let renewal = LeaseRequest {
         lease_token: claim.lease_token.clone(),
@@ -266,12 +275,23 @@ async fn execute(app: &App, cap: &Capability, origin: &Client, claim: &Claim) ->
     if let Err(e) = crate::config::private_dir(&workspace) {
         return Outcome::error(Status::Failed, format!("workspace creation failed: {e}"));
     }
-    let outcome = run_command(app, cap, claim, origin, &renew_path, &renewal, &workspace).await;
+    let outcome = run_command(
+        app,
+        cap,
+        claim,
+        origin,
+        &renew_path,
+        &renewal,
+        &workspace,
+        confirmed,
+    )
+    .await;
     if let Err(error) = tokio::fs::remove_dir_all(&workspace).await {
         tracing::warn!(%error, task=%claim.task.id, "workspace cleanup failed");
     }
     outcome
 }
+#[allow(clippy::too_many_arguments)]
 async fn run_command(
     app: &App,
     cap: &Capability,
@@ -280,6 +300,8 @@ async fn run_command(
     renew_path: &str,
     renewal: &LeaseRequest,
     workspace: &std::path::Path,
+    // When the last successful renewal was sent; the origin's lease starts later.
+    mut confirmed: tokio::time::Instant,
 ) -> Outcome {
     let executable = match std::env::current_exe() {
         Ok(path) => path,
@@ -419,6 +441,9 @@ async fn run_command(
         let mut heartbeat =
             tokio::time::interval(Duration::from_secs((claim.lease_secs / 3).clamp(1, 3)));
         heartbeat.tick().await;
+        // Stop with a third of the lease left, before the origin can declare it lost.
+        let tolerance = Duration::from_millis(claim.lease_secs * 1000 * 2 / 3);
+        let mut interrupted = false;
         loop {
             tokio::select! {
                 biased;
@@ -432,12 +457,37 @@ async fn run_command(
                             "execution authorization lost; terminating task process group");
                         break Outcome::error(Status::Interrupted,format!("execution authorization lost: {reason}"));
                     }
-                    // Fail closed on renewal loss. Don't keep executing through a partition.
-                    let failure = tokio::select! {
-                        _ = app.shutdown.cancelled() => Some("worker_shutdown".to_owned()),
-                        _ = &mut deadline => Some("execution_deadline".to_owned()),
-                        result = origin.post::<Task>(renew_path, renewal) => result.err().map(|e| crate::client::failure_kind(&e)),
+                    // Ride out a brief failure while the lease is certainly still ours,
+                    // then fail closed. Never execute through a partition.
+                    let sent = tokio::time::Instant::now();
+                    let (failure, retry) = tokio::select! {
+                        _ = app.shutdown.cancelled() => (Some("worker_shutdown".to_owned()), false),
+                        _ = &mut deadline => (Some("execution_deadline".to_owned()), false),
+                        result = tokio::time::timeout_at(confirmed + tolerance, origin.post::<Task>(renew_path, renewal)) => match result {
+                            Ok(Ok(_)) => (None, false),
+                            Ok(Err(e)) => (Some(crate::client::failure_kind(&e)), crate::client::transient(&e)),
+                            Err(_) => (Some("timeout".to_owned()), false),
+                        },
                     };
+                    if failure.is_none() {
+                        confirmed = sent;
+                        if interrupted {
+                            interrupted = false;
+                            tracing::info!(task=%claim.task.id, origin=%origin.node_id, "lease renewal recovered; task continued");
+                        }
+                    }
+                    if let Some(failure) = &failure
+                        && retry
+                        && confirmed.elapsed() < tolerance
+                    {
+                        if !interrupted {
+                            tracing::warn!(task=%claim.task.id, origin=%origin.node_id, %failure,
+                                "lease renewal failed; retrying while the lease is valid");
+                        }
+                        interrupted = true;
+                        heartbeat.reset_after(Duration::from_millis(500));
+                        continue;
+                    }
                     if let Some(failure) = failure {
                         tracing::warn!(task=%claim.task.id, origin=%origin.node_id, %failure,
                             "lease renewal stopped; terminating task process group");
