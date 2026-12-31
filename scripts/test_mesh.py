@@ -606,6 +606,36 @@ max_timeout_secs = 30
             self.start('alpha')
         self.assertEqual(self.terminal(task)['status'], 'interrupted')
 
+    def test_26_brief_origin_interruption_does_not_end_a_running_task(self):
+        # A 12-second lease renews every 3 seconds and tolerates 8, so this
+        # outage always spans a renewal and always ends inside the tolerance.
+        config = self.nodes['alpha']['dir'] / 'config.toml'
+        original = config.read_text()
+        self.stop('alpha')
+        try:
+            config.write_text(original.replace('lease_secs = 6', 'lease_secs = 12'))
+            self.start('alpha')
+            marker = self.root / 'brief-interruption.pid'
+            task = self.submit({'spawn':True, 'pid_file':str(marker), 'sleep':9})
+            wait_for(marker.exists)
+            # Killed, not stopped: the origin restarts with its durable lease intact.
+            proc = self.nodes['alpha']['process']
+            proc.kill()
+            proc.wait(timeout=5)
+            time.sleep(3.3)
+            self.start('alpha')
+            result = self.terminal(task)
+            self.assertEqual(result['status'], 'succeeded', result)
+            lines = (self.nodes['beta']['dir'] / 'daemon.log').read_text().splitlines()
+            messages = [json.loads(line)['fields']['message'] for line in lines if task['id'] in line]
+            self.assertIn('lease renewal failed; retrying while the lease is valid', messages)
+            self.assertIn('lease renewal recovered; task continued', messages)
+            self.assertEqual(messages.count('task started'), 1)
+        finally:
+            if self.nodes['alpha']['process'] is not None: self.stop('alpha')
+            config.write_text(original)
+            self.start('alpha')
+
     def test_13_successful_command_cleans_remaining_descendants(self):
         pid_file = self.root / 'completed-descendant.pid'
         task = self.submit({'spawn':True, 'pid_file':str(pid_file)})

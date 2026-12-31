@@ -51,6 +51,20 @@ impl std::fmt::Display for StatusFailure {
     }
 }
 impl std::error::Error for StatusFailure {}
+/// Failures that say nothing about identity. The last verified identity stays
+/// usable until FRESH expires; every other failure suspends trust immediately.
+fn inconclusive(reason: &str) -> bool {
+    matches!(
+        reason,
+        "tailscale_command_start_failed"
+            | "tailscale_output_read_failed"
+            | "tailscale_command_wait_failed"
+            | "tailscale_command_failed"
+            | "tailscale_command_timeout"
+            | "tailscale_status_invalid_json"
+            | "tailscale_starting"
+    )
+}
 fn status_failure(error: &anyhow::Error) -> &'static str {
     error
         .downcast_ref::<StatusFailure>()
@@ -563,6 +577,11 @@ impl Enrollment {
     }
     async fn refresh(&self) -> Result<()> {
         let result = status(&self.settings.tailscale_bin).await.and_then(|s| {
+            // Signing out or stopping reports other states and is conclusive.
+            ensure!(
+                !matches!(s.backend_state.as_str(), "NoState" | "Starting"),
+                StatusFailure("tailscale_starting")
+            );
             Ok((
                 candidates(&s, &self.settings)
                     .context(StatusFailure("tailscale_identity_changed_or_disconnected"))?,
@@ -619,11 +638,14 @@ impl Enrollment {
                 Ok(())
             }
             Err(error) => {
-                inner.refreshed = None;
-                inner.pending.clear();
                 let reason = status_failure(&error);
+                if !inconclusive(reason) {
+                    inner.refreshed = None;
+                }
+                inner.pending.clear();
                 if inner.error != Some(reason) {
-                    tracing::warn!(control = self.control, %reason, "enrollment refresh failed; automatic credentials suspended");
+                    tracing::warn!(control = self.control, %reason, suspended = !fresh(&inner),
+                        "enrollment refresh failed; unverified credentials expire within 30 seconds");
                 }
                 inner.last_failure = Some(FailureObservation { at: now(), reason });
                 inner.error = Some(reason);
@@ -673,6 +695,9 @@ impl Enrollment {
         loop {
             tokio::select! { _=stop.cancelled()=>return, _=interval.tick()=>{} }
             if self.refresh().await.is_err() {
+                // Recheck well before the last verified identity expires.
+                tokio::select! { _=stop.cancelled()=>return, _=tokio::time::sleep(Duration::from_secs(2))=>{} }
+                interval.reset_immediately();
                 continue;
             }
             let mut remotes: Vec<_> = {

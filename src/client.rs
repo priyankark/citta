@@ -119,6 +119,16 @@ impl std::fmt::Display for RemoteStatus {
 }
 impl std::error::Error for RemoteStatus {}
 
+/// Whether retrying can still succeed without the origin having ended the task.
+/// 401 is included because an origin briefly unable to verify Tailscale identity
+/// refuses valid credentials; 409 and 404 mean the lease is gone.
+pub(crate) fn transient(error: &anyhow::Error) -> bool {
+    if let Some(status) = error.downcast_ref::<RemoteStatus>() {
+        return matches!(status.0, 401 | 408 | 429 | 500..=599);
+    }
+    error.downcast_ref::<reqwest::Error>().is_some()
+}
+
 // Diagnostics must not format reqwest errors: their URLs can contain private data.
 pub(crate) fn failure_kind(error: &anyhow::Error) -> String {
     if let Some(status) = error.downcast_ref::<RemoteStatus>() {
@@ -143,6 +153,17 @@ pub(crate) fn failure_kind(error: &anyhow::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_failures_that_leave_the_lease_intact_are_retried() {
+        for status in [401, 408, 429, 500, 502, 503] {
+            assert!(transient(&RemoteStatus(status).into()), "{status}");
+        }
+        for status in [400, 403, 404, 409] {
+            assert!(!transient(&RemoteStatus(status).into()), "{status}");
+        }
+        assert!(!transient(&anyhow::anyhow!("invalid response")));
+    }
 
     #[test]
     fn failure_diagnostics_do_not_include_private_context() {
