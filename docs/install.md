@@ -2,7 +2,7 @@
 
 Build your agent network by installing Citta on **each computer that will take part**. Your computers should be signed in to Tailscale with the same owner account. You do not need SSH, copied tokens, or a new Citta account.
 
-Choose a native archive from [Citta 0.1.0](https://github.com/priyankark/citta/releases/tag/v0.1.0), or use the [source installation](#build-from-source) below. Each release records its tested platforms and limitations. Development workflow artifacts are separate from published releases.
+Choose a native archive from [Citta 0.1.1](https://github.com/priyankark/citta/releases/tag/v0.1.1), or use the [source installation](#build-from-source) below. Each release records its tested platforms and limitations. Development workflow artifacts are separate from published releases.
 
 ## What you need
 
@@ -17,24 +17,24 @@ An installed archive needs no Rust compiler. macOS desktop control additionally 
 
 Open [Citta releases](https://github.com/priyankark/citta/releases). Choose the archive and the adjacent `.sha256` file for your device:
 
-| Platform | 0.1.0 archive | Checksum |
+| Platform | 0.1.1 archive | Checksum |
 | --- | --- | --- |
-| Mac with Apple Silicon | [Download](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-aarch64-apple-darwin.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-aarch64-apple-darwin.tar.gz.sha256) |
-| Mac with Intel processor | [Download](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-x86_64-apple-darwin.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-x86_64-apple-darwin.tar.gz.sha256) |
-| Linux x86-64 | [Download](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-x86_64-unknown-linux-gnu.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256) |
+| Mac with Apple Silicon | [Download](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-aarch64-apple-darwin.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-aarch64-apple-darwin.tar.gz.sha256) |
+| Mac with Intel processor | [Download](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-x86_64-apple-darwin.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-x86_64-apple-darwin.tar.gz.sha256) |
+| Linux x86-64 | [Download](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-x86_64-unknown-linux-gnu.tar.gz) | [SHA-256](https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-x86_64-unknown-linux-gnu.tar.gz.sha256) |
 
-Download both files from that release into the same folder. On a Mac, verify the download before extracting it. For an Apple Silicon `0.1.0` archive:
+Download both files from that release into the same folder. On a Mac, verify the download before extracting it. For an Apple Silicon `0.1.1` archive:
 
 ```sh
 cd "$HOME/Downloads"
-shasum -a 256 -c citta-0.1.0-aarch64-apple-darwin.tar.gz.sha256
-tar -xzf citta-0.1.0-aarch64-apple-darwin.tar.gz
-python3 citta-0.1.0-aarch64-apple-darwin/install.py
+shasum -a 256 -c citta-0.1.1-aarch64-apple-darwin.tar.gz.sha256
+tar -xzf citta-0.1.1-aarch64-apple-darwin.tar.gz
+python3 citta-0.1.1-aarch64-apple-darwin/install.py
 ```
 
 Use the matching filename for Intel or Linux; on Linux use `sha256sum -c` for the first check. Continue only when the checksum reports `OK`. Checksums detect changes during download; download the checksum and archive from the authentic release page.
 
-The installer verifies every bundled file, checks the device architecture, and installs to `~/.local/bin/citta`. Documentation, examples, skills and license notices go to `~/.local/share/citta/0.1.0`. It does not start Citta, change your shell settings, or replace existing installations. Run it as your normal user without `sudo`. `--verify-only` checks the archive and installation destination without copying files.
+The installer verifies every bundled file, checks the device architecture, and installs to `~/.local/bin/citta`. Documentation, examples, skills and license notices go to `~/.local/share/citta/0.1.1`. It does not start Citta, change your shell settings, or replace existing installations. Run it as your normal user without `sudo`. `--verify-only` checks the archive and installation destination without copying files.
 
 If `citta` is not found, add this directory to your shell's PATH:
 
@@ -68,7 +68,7 @@ A successful task whose worker is the other device proves the connection. A devi
 
 ## Build from source
 
-[Citta 0.1.0 is available on crates.io](https://crates.io/crates/citta/0.1.0). A fresh installation can use `cargo install citta --version 0.1.0 --locked` instead of cloning the repository. This path requires Rust 1.99.1 or later and a C compiler/linker. Cargo installs the binary and its embedded UI/skills; download the matching source archive if you need the example adapters or maintenance scripts. See [crate installation and publication](publishing.md).
+[Citta 0.1.1 is available on crates.io](https://crates.io/crates/citta/0.1.1). A fresh installation can use `cargo install citta --version 0.1.1 --locked` instead of cloning the repository. This path requires Rust 1.99.1 or later and a C compiler/linker. Cargo installs the binary and its embedded UI/skills; download the matching source archive if you need the example adapters or maintenance scripts. See [crate installation and publication](publishing.md).
 
 For development, install Rust 1.99.1, a C compiler, and Python 3.11+. On macOS, Xcode Command Line Tools provide the C compiler. On Linux, install your distribution's C compiler and linker. Check free disk space before compiling.
 

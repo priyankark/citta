@@ -39,7 +39,7 @@ const platforms = {
 };
 document.querySelector('#platform').addEventListener('change', event => {
   const platform = platforms[event.target.value];
-  const url = `https://github.com/priyankark/citta/releases/download/v0.1.0/citta-0.1.0-${platform.archive}.tar.gz`;
+  const url = `https://github.com/priyankark/citta/releases/download/v0.1.1/citta-0.1.1-${platform.archive}.tar.gz`;
   const download = document.querySelector('#download-link');
   download.href = url;
   download.replaceChildren(document.createTextNode(`Download for ${platform.label} `));
